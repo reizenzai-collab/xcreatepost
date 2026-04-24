@@ -1,0 +1,2845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X月間投稿案作成ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #1a1a1a;
+  --bg3: #242424;
+  --bg4: #2e2e2e;
+  --border: #2e2e2e;
+  --border2: #3a3a3a;
+  --text: #f0f0f0;
+  --text2: #999;
+  --text3: #666;
+  --accent: #e8ff4f;
+  --accent2: #c8df30;
+  --blue: #4f9fff;
+  --green: #4fd89a;
+  --red: #ff6b6b;
+  --amber: #ffb347;
+  --purple: #b47fff;
+  --coral: #ff8c6b;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-icon {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.header-icon svg { color: #0f0f0f; }
+.header-title { font-size: 16px; font-weight: 700; }
+.header-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.tool-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(232,255,79,0.12);
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+.section { margin-bottom: 32px; }
+.section-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.section-num {
+  width: 24px; height: 24px;
+  background: var(--accent);
+  color: #0f0f0f;
+  font-size: 12px; font-weight: 700;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-family: 'DM Mono', monospace;
+}
+.section-title { font-size: 14px; font-weight: 700; }
+.field { margin-bottom: 18px; }
+.field-label {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px;
+}
+.field-label span { font-size: 13px; font-weight: 600; }
+.badge {
+  font-size: 10px; font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.03em;
+}
+.badge-required { background: rgba(255,107,107,0.15); color: var(--red); }
+.badge-optional { background: rgba(79,216,154,0.12); color: var(--green); }
+.field-hint { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+textarea, input[type="text"], input[type="month"] {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  padding: 10px 12px;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.15s;
+  resize: vertical;
+}
+textarea:focus, input:focus { border-color: var(--accent); }
+textarea::placeholder, input::placeholder { color: var(--text3); }
+input[type="month"] { resize: none; cursor: pointer; }
+select {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  padding: 10px 12px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+select:focus { border-color: var(--accent); }
+select option { background: var(--bg2); }
+
+/* ── Client manager section ─────────────────────────────────────────────── */
+.client-section {
+  background: linear-gradient(135deg, rgba(232,255,79,0.04) 0%, rgba(232,255,79,0.01) 100%);
+  border: 1px solid rgba(232,255,79,0.2);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 32px;
+}
+.client-section-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.client-section-icon {
+  width: 28px; height: 28px;
+  background: rgba(232,255,79,0.15);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.client-section-icon svg { color: var(--accent); }
+.client-section-title {
+  font-size: 13px; font-weight: 700;
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.client-row {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.client-select-wrap {
+  position: relative;
+  flex: 1; min-width: 180px;
+}
+.client-select-wrap select { width: 100%; }
+.client-btn {
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px; font-weight: 700;
+  border: none; cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: flex; align-items: center; gap: 5px;
+}
+.client-btn-load {
+  background: var(--accent);
+  color: #0f0f0f;
+}
+.client-btn-load:hover { background: var(--accent2); }
+.client-btn-load:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; }
+.client-btn-delete {
+  background: var(--bg3);
+  color: var(--red);
+  border: 1px solid rgba(255,107,107,0.2);
+}
+.client-btn-delete:hover { border-color: var(--red); background: rgba(255,107,107,0.08); }
+.client-btn-delete:disabled { opacity: 0.4; cursor: not-allowed; }
+.client-loaded-bar {
+  display: none;
+  margin-top: 12px;
+  background: rgba(79,216,154,0.08);
+  border: 1px solid rgba(79,216,154,0.25);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+.client-loaded-bar.show { display: flex; }
+.client-loaded-check {
+  width: 18px; height: 18px;
+  background: var(--green);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.client-loaded-check svg { color: #0f0f0f; }
+.client-loaded-text { font-size: 12px; color: var(--green); }
+.client-loaded-name { font-weight: 700; }
+.client-no-clients {
+  font-size: 12px; color: var(--text3);
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border-radius: var(--radius-sm);
+  line-height: 1.6;
+}
+
+/* ── Collapsible section body ────────────────────────────────────────────── */
+.section-collapse-toggle {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text3);
+  background: none; border: none; cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+.section-collapse-toggle:hover { color: var(--text2); }
+.section-collapse-toggle svg { transition: transform 0.2s; }
+.section-collapse-toggle.collapsed svg { transform: rotate(-90deg); }
+.section-loaded-badge {
+  display: none;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(79,216,154,0.12);
+  color: var(--green);
+  font-family: 'DM Mono', monospace;
+  font-weight: 700;
+  border: 1px solid rgba(79,216,154,0.2);
+}
+.section-loaded-badge.show { display: inline-block; }
+.section-body { transition: none; }
+.section-body.collapsed { display: none; }
+
+/* ── Save client panel ───────────────────────────────────────────────────── */
+.save-client-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.save-client-panel-title {
+  font-size: 12px; font-weight: 700;
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.save-client-row {
+  display: flex; gap: 8px; align-items: stretch;
+}
+.save-client-row input[type="text"] {
+  flex: 1; resize: none;
+}
+.save-btn {
+  padding: 10px 18px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px; font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.save-btn:hover { border-color: var(--accent); color: var(--accent); }
+.save-success {
+  display: none;
+  margin-top: 8px;
+  font-size: 12px; color: var(--green);
+  display: none; align-items: center; gap: 6px;
+}
+.save-success.show { display: flex; }
+
+/* ── Update save btn (bottom area) ─────────────────────────────────────── */
+.update-save-bar {
+  background: rgba(232,255,79,0.05);
+  border: 1px solid rgba(232,255,79,0.15);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  margin-top: 14px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.update-save-bar span { font-size: 12px; color: var(--text2); flex: 1; min-width: 120px; }
+.update-save-btn {
+  padding: 8px 16px;
+  background: rgba(232,255,79,0.12);
+  border: 1px solid rgba(232,255,79,0.3);
+  color: var(--accent);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px; font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: flex; align-items: center; gap: 5px;
+}
+.update-save-btn:hover { background: rgba(232,255,79,0.2); }
+
+/* ── Monthly feedback ────────────────────────────────────────────────────── */
+.feedback-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.feedback-section-label {
+  font-size: 11px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.feedback-section-label svg { color: var(--amber); }
+.feedback-textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid rgba(255,179,71,0.2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  padding: 10px 12px;
+  line-height: 1.7;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s;
+}
+.feedback-textarea:focus { border-color: var(--amber); }
+.feedback-textarea::placeholder { color: var(--text3); }
+.feedback-hint {
+  font-size: 11px; color: var(--text3);
+  margin-top: 6px; line-height: 1.6;
+}
+.feedback-hint strong { color: var(--amber); }
+
+/* ── Regenerate with feedback button ──────────────────────────────────────── */
+.regen-btn {
+  width: 100%;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, rgba(255,179,71,0.15) 0%, rgba(255,179,71,0.08) 100%);
+  border: 1px solid rgba(255,179,71,0.4);
+  color: var(--amber);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px; font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s;
+}
+.regen-btn:hover:not(:disabled) { background: rgba(255,179,71,0.22); border-color: var(--amber); }
+.regen-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.regen-saved-msg {
+  margin-top: 8px;
+  font-size: 11px; color: var(--green);
+  min-height: 16px;
+  display: flex; align-items: center; gap: 5px;
+  transition: opacity 0.3s;
+}
+
+/* ─── rest of original styles ─────────────────────────────────────────── */
+.parse-btn {
+  margin-top: 8px;
+  padding: 8px 16px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-size: 12px; font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.parse-btn:hover { border-color: var(--accent); color: var(--accent); }
+.strategy-preview {
+  background: rgba(79,216,154,0.06);
+  border: 1px solid rgba(79,216,154,0.2);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 12px;
+  display: none;
+}
+.strategy-preview.show { display: block; }
+.sp-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 12px;
+}
+.sp-check {
+  width: 18px; height: 18px;
+  background: var(--green);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.sp-check svg { color: #0f0f0f; }
+.sp-title { font-size: 12px; font-weight: 700; color: var(--green); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.05em; }
+.sp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sp-item {}
+.sp-label { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.sp-value { font-size: 12px; color: var(--text); line-height: 1.5; }
+.sp-types {
+  margin-top: 10px;
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.type-pill {
+  font-size: 11px; font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+}
+.tp-fast { background: rgba(255,140,107,0.15); color: var(--coral); }
+.tp-stock { background: rgba(79,159,255,0.15); color: var(--blue); }
+.tp-empathy { background: rgba(180,127,255,0.15); color: var(--purple); }
+.tp-story { background: rgba(255,179,71,0.15); color: var(--amber); }
+.file-zone {
+  background: var(--bg2);
+  border: 1px dashed var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 12px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.file-zone:hover { border-color: var(--accent); }
+.file-zone.has-file { background: rgba(79,159,255,0.06); border-color: rgba(79,159,255,0.3); border-style: solid; }
+.file-zone svg { color: var(--text3); flex-shrink: 0; }
+.file-zone.has-file svg { color: var(--blue); }
+.file-zone-text { font-size: 13px; color: var(--text2); }
+.file-zone-text.active { color: var(--blue); font-weight: 500; }
+.file-zone-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.file-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.file-tag {
+  font-size: 11px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px;
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+}
+.error-box {
+  background: rgba(255,107,107,0.1);
+  border: 1px solid rgba(255,107,107,0.3);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  color: var(--red);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.generate-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: #0f0f0f;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px; font-weight: 700;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background 0.15s, transform 0.1s;
+  margin-top: 8px;
+}
+.generate-btn:hover:not(:disabled) { background: var(--accent2); }
+.generate-btn:active:not(:disabled) { transform: scale(0.99); }
+.generate-btn:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; }
+
+/* Progress */
+.progress-section {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.progress-title {
+  font-size: 13px; font-weight: 700;
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.progress-bar-wrap {
+  height: 4px;
+  background: var(--bg3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.progress-steps {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.progress-step {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--text3);
+}
+.progress-step.done { color: var(--green); }
+.progress-step.active { color: var(--accent); }
+.step-dot {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.progress-step.done .step-dot { background: var(--green); border-color: var(--green); }
+.progress-step.active .step-dot { background: rgba(232,255,79,0.2); border-color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Result */
+.result-section { margin-top: 40px; }
+.result-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 20px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.result-header svg { color: var(--accent); }
+.result-header h2 { font-size: 16px; font-weight: 700; }
+.result-meta { font-size: 12px; color: var(--text3); margin-left: auto; font-family: 'DM Mono', monospace; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+  overflow-x: auto;
+}
+.tab {
+  padding: 10px 18px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text2);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s;
+  font-family: 'Noto Sans JP', sans-serif;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Week accordion */
+.week-block { margin-bottom: 16px; }
+.week-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  user-select: none;
+}
+.week-header:hover { border-color: var(--border2); }
+.week-header.open { border-radius: var(--radius) var(--radius) 0 0; border-bottom-color: transparent; }
+.week-label {
+  display: flex; align-items: center; gap: 10px;
+}
+.week-num {
+  font-size: 11px; font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(232,255,79,0.12);
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+}
+.week-range { font-size: 13px; font-weight: 600; }
+.week-count { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+.week-chevron { transition: transform 0.2s; color: var(--text3); }
+.week-header.open .week-chevron { transform: rotate(180deg); }
+.week-body {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden;
+  display: none;
+}
+.week-body.open { display: block; }
+.day-row {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.day-row:last-child { border-bottom: none; }
+.day-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.day-label-badge {
+  font-size: 12px; font-weight: 700;
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 10px;
+}
+.day-posts { display: flex; flex-direction: column; gap: 8px; }
+.post-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  position: relative;
+}
+.post-card-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+}
+.slot-badge {
+  font-size: 10px; font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg4);
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+}
+.time-label {
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+}
+.copy-btn {
+  font-size: 11px; padding: 3px 10px;
+  border-radius: 4px;
+  background: var(--bg4);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  transition: all 0.15s;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { background: rgba(79,216,154,0.1); color: var(--green); border-color: rgba(79,216,154,0.3); }
+.post-text {
+  font-size: 13px; color: var(--text);
+  line-height: 1.75; white-space: pre-wrap;
+}
+.post-char-count {
+  font-size: 10px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  margin-top: 6px;
+}
+.post-char-count.over { color: var(--red); }
+
+
+/* Export tab */
+.export-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+}
+.export-label {
+  font-size: 11px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.export-textarea {
+  background: var(--bg3);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  width: 100%;
+  height: 300px;
+  resize: vertical;
+  outline: none;
+}
+
+/* Bottom area */
+.bottom-area {
+  margin-top: 28px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+.bottom-area-label {
+  font-size: 12px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.bottom-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.action-btn {
+  flex: 1; min-width: 140px;
+  padding: 12px 16px;
+  background: var(--accent);
+  color: #0f0f0f;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px; font-weight: 700;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background 0.15s;
+}
+.action-btn:hover { background: var(--accent2); }
+.action-btn.secondary {
+  background: var(--bg3);
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.action-btn.secondary:hover { border-color: var(--border2); color: var(--text); background: var(--bg3); }
+
+/* Stats bar */
+.stats-bar {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.stat-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  flex: 1; min-width: 80px;
+  text-align: center;
+}
+.stat-num { font-size: 22px; font-weight: 700; color: var(--accent); font-family: 'DM Mono', monospace; }
+.stat-label { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* Filter bar */
+.filter-bar {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.filter-btn {
+  font-size: 11px; font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text2);
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  transition: all 0.15s;
+}
+.filter-btn:hover { border-color: var(--border2); }
+.filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(232,255,79,0.08); }
+.filter-btn.f-fast.active { border-color: var(--coral); color: var(--coral); background: rgba(255,140,107,0.1); }
+.filter-btn.f-stock.active { border-color: var(--blue); color: var(--blue); background: rgba(79,159,255,0.1); }
+.filter-btn.f-empathy.active { border-color: var(--purple); color: var(--purple); background: rgba(180,127,255,0.1); }
+.filter-btn.f-story.active { border-color: var(--amber); color: var(--amber); background: rgba(255,179,71,0.1); }
+
+/* Empty/hint */
+.hint-box {
+  background: rgba(232,255,79,0.06);
+  border: 1px solid rgba(232,255,79,0.15);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.hint-box strong { color: var(--accent); }
+
+/* Loading spinner */
+.loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15,15,15,0.85);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+}
+.loading-overlay.show { display: flex; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid var(--bg3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.loading-text { font-size: 14px; color: var(--text2); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Share bar (export / import) ─────────────────────────────────────────── */
+.share-bar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(232,255,79,0.12);
+}
+.share-bar-label {
+  font-size: 11px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.share-bar-label svg { color: var(--text3); }
+.share-btns {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.share-btn {
+  flex: 1; min-width: 150px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px; font-weight: 700;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.share-btn-export {
+  background: rgba(79,159,255,0.12);
+  border: 1px solid rgba(79,159,255,0.3);
+  color: var(--blue);
+}
+.share-btn-export:hover { background: rgba(79,159,255,0.2); border-color: var(--blue); }
+.share-btn-import {
+  background: rgba(79,216,154,0.1);
+  border: 1px solid rgba(79,216,154,0.25);
+  color: var(--green);
+}
+.share-btn-import:hover { background: rgba(79,216,154,0.2); border-color: var(--green); }
+.share-msg {
+  margin-top: 8px;
+  font-size: 11px;
+  min-height: 16px;
+  display: flex; align-items: center; gap: 5px;
+}
+
+/* ── Hiring sheet ────────────────────────────────────────────────────────── */
+.hiring-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 20px 0 16px;
+  font-size: 11px; font-weight: 700;
+  color: var(--amber);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.hiring-divider::before, .hiring-divider::after {
+  content: ''; flex: 1;
+  height: 1px; background: rgba(255,179,71,0.2);
+}
+.hiring-parse-btn {
+  margin-top: 8px;
+  padding: 8px 16px;
+  background: rgba(255,179,71,0.08);
+  border: 1px solid rgba(255,179,71,0.3);
+  color: var(--amber);
+  font-size: 12px; font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.hiring-parse-btn:hover { background: rgba(255,179,71,0.15); border-color: var(--amber); }
+.hiring-msg {
+  font-size: 11px; margin-top: 8px; min-height: 16px;
+  display: flex; align-items: center; gap: 5px;
+}
+.hiring-preview {
+  display: none;
+  margin-top: 12px;
+  background: rgba(255,179,71,0.06);
+  border: 1px solid rgba(255,179,71,0.2);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.hiring-preview.show { display: block; }
+.hiring-preview-header {
+  font-size: 11px; font-weight: 700;
+  color: var(--amber);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.hiring-qa { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,179,71,0.1); }
+.hiring-qa:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.hiring-q { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+.hiring-a { font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+
+@media (max-width: 520px) {
+  .sp-grid { grid-template-columns: 1fr; }
+  .stats-bar { gap: 8px; }
+  .bottom-actions { flex-direction: column; }
+  .client-row { flex-direction: column; }
+  .save-client-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p class="loading-text" id="loadingText">投稿案を作成中...</p>
+</div>
+
+<header class="header">
+  <div class="header-icon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+  </div>
+  <div>
+    <div class="header-title">X月間投稿案作成ツール</div>
+    <div class="header-sub">平日1日3投稿×1ヶ月分の投稿案を自動生成</div>
+  </div>
+  <div class="tool-badge">TOOL ②</div>
+</header>
+
+<div class="container">
+
+  <!-- ══ クライアント管理セクション ══════════════════════════════════════════ -->
+  <div class="client-section">
+    <div class="client-section-header">
+      <div class="client-section-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      </div>
+      <div class="client-section-title">保存済みクライアント</div>
+    </div>
+
+    <div class="client-row">
+      <div class="client-select-wrap">
+        <select id="clientSelect" onchange="onClientSelectChange()">
+          <option value="">── クライアントを選択 ──</option>
+        </select>
+      </div>
+      <button class="client-btn client-btn-load" id="loadClientBtn" onclick="loadClient()" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+        読み込む
+      </button>
+      <button class="client-btn client-btn-delete" id="deleteClientBtn" onclick="deleteClient()" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        削除
+      </button>
+    </div>
+
+    <div class="client-loaded-bar" id="clientLoadedBar">
+      <div class="client-loaded-check">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="client-loaded-text">
+        <span class="client-loaded-name" id="clientLoadedName"></span> の設定を読み込みました（戦略・事業情報・挨拶・フィードバック 設定済み）
+      </div>
+    </div>
+
+    <div class="client-no-clients" id="clientNoClients" style="display:none;">
+      保存済みクライアントはありません。<br>下のフォームに設定を入力して「この設定を保存する」ボタンで保存してください。
+    </div>
+
+    <!-- ── エクスポート / インポート ──────────────────────────────────────── -->
+    <div class="share-bar">
+      <div class="share-bar-label">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        チームメンバーとデータを共有
+      </div>
+      <div class="share-btns">
+        <button class="share-btn share-btn-export" onclick="exportClientsJson(this)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          全クライアントをエクスポート
+        </button>
+        <button class="share-btn share-btn-import" onclick="document.getElementById('importJsonInput').click()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          JSONをインポート
+        </button>
+        <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importClientsJson(this)">
+      </div>
+      <div class="share-msg" id="shareMsg"></div>
+    </div>
+  </div>
+
+  <!-- Section 1: 対象月 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div class="section-title">対象月と基本設定</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div class="field">
+        <div class="field-label">
+          <span>投稿カレンダーの対象月</span>
+          <span class="badge badge-required">必須</span>
+        </div>
+        <input type="month" id="targetMonth">
+      </div>
+      <div class="field">
+        <div class="field-label">
+          <span>事業形態</span>
+          <span class="badge badge-required">必須</span>
+        </div>
+        <div style="display:flex; gap:12px; margin-top:8px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:var(--text);">
+            <input type="radio" name="bizType2" value="BtoB" checked style="accent-color:var(--accent); width:14px; height:14px;"> BtoB
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:var(--text);">
+            <input type="radio" name="bizType2" value="BtoC" style="accent-color:var(--accent); width:14px; height:14px;"> BtoC
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:var(--text);">
+            <input type="radio" name="bizType2" value="Both" style="accent-color:var(--accent); width:14px; height:14px;"> 両方
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: 戦略レポート -->
+  <div class="section" id="setupSection2">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div class="section-title">ツール①の戦略レポート</div>
+      <span class="section-loaded-badge" id="sec2LoadedBadge">読み込み済み ✓</span>
+      <button class="section-collapse-toggle collapsed" id="sec2Toggle" onclick="toggleSection('sec2')" style="display:none;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        <span id="sec2ToggleLabel">展開して編集</span>
+      </button>
+    </div>
+    <div class="section-body collapsed" id="sec2Body">
+      <div class="hint-box">
+        ツール①でアカウント戦略を生成後、結果画面の <strong>「戦略レポートを全文コピー」</strong> ボタンを押してコピーされたテキストを、そのままここに貼り付けてください。
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>戦略レポート全文</span>
+          <span class="badge badge-required">必須</span>
+        </div>
+        <div class="field-hint">ツール①の「戦略レポートを全文コピー」で取得したテキストをそのまま貼り付けてください</div>
+        <textarea id="strategyJson" rows="8" placeholder="━━━━━━━━━━━━━━━━━━━━━━━━
+　Xアカウント戦略レポート
+　作成日：xxxx/xx/xx
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+▌ アカウント名案
+──────────────────────────────
+案1：…
+…"></textarea>
+        <button class="parse-btn" onclick="parseStrategy()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          レポートを読み込む・検証する
+        </button>
+      </div>
+
+      <div class="strategy-preview" id="strategyPreview">
+        <div class="sp-header">
+          <div class="sp-check"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="sp-title">戦略データ読み込み完了</div>
+        </div>
+        <div class="sp-grid" id="spGrid"></div>
+        <div class="sp-types" id="spTypes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: 事業情報 -->
+  <div class="section" id="setupSection3">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div class="section-title">クライアント事業情報</div>
+      <span class="section-loaded-badge" id="sec3LoadedBadge">読み込み済み ✓</span>
+      <button class="section-collapse-toggle collapsed" id="sec3Toggle" onclick="toggleSection('sec3')" style="display:none;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        <span id="sec3ToggleLabel">展開して編集</span>
+      </button>
+    </div>
+    <div class="section-body collapsed" id="sec3Body">
+      <div class="field">
+        <div class="field-label">
+          <span>事業・サービスの概要</span>
+          <span class="badge badge-required">必須</span>
+        </div>
+        <div class="field-hint">サービス内容・強み・ターゲット・よく使うキーワードなどを記入。投稿の具体性が上がります。</div>
+        <textarea id="businessInfo" rows="5" placeholder="例：採用支援SaaS「採用くん」を提供。中小企業向けにAIで求人票を自動生成・最適化。利用企業2000社。平均採用コスト40%削減。特にエンジニア・デザイナー職の採用に強み。"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>クライアント資料テキスト</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <div class="field-hint">会社案内・実績・数字・サービス詳細などを箇条書きで貼り付けてください。PDFより軽く、投稿への反映精度も高いです。<br>クライアント設定に保存されます。</div>
+        <textarea id="clientMaterialsText" rows="7" placeholder="例：
+・創業8年、従業員42名
+・採用支援SaaS「採用くん」提供
+・導入企業2,000社、平均採用コスト40%削減
+・得意領域：エンジニア・デザイナー採用
+・料金：月額9,800円〜、初期費用なし
+・競合との差別化：AI求人票の自動生成機能
+・今月の実績：大手製造業5社と新規契約"></textarea>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;" id="materialCharCount"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>クライアント資料ファイル</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <div class="field-hint">ExcelやCSVなど、テキストで書きにくいデータがある場合のみ。PDFは大量トークンを消費するため非推奨です。</div>
+        <div class="file-zone" id="clientZone" onclick="document.getElementById('clientFiles2').click()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div style="flex:1; min-width:0;">
+            <div class="file-zone-text" id="clientZoneText">Excel・CSVをアップロード（任意）</div>
+            <div class="file-zone-sub">クリックしてファイルを選択（複数可）</div>
+            <div class="file-tags" id="clientFileTags2"></div>
+          </div>
+        </div>
+        <input type="file" id="clientFiles2" accept=".pdf,.xlsx,.xls,.csv" multiple style="display:none">
+      </div>
+
+      <!-- ヒアリングシート② 読み込み -->
+      <div class="field" style="margin-bottom:0;">
+        <div class="hiring-divider">ヒアリングシート② 回答データ</div>
+        <div class="field-label">
+          <span>ヒアリングシート② の回答をここに貼り付け</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <div class="field-hint">Excelのヒアリングシート②で <strong>A〜D列を全選択してコピー（Ctrl+C）</strong> し、そのまま下に貼り付けてください。回答欄（D列）に記入済みの行だけを自動で読み込みます。</div>
+        <textarea id="hiringSheetPaste" rows="5" placeholder="Excelから貼り付け（A列〜D列をコピーしてCtrl+V）&#10;&#10;No.	質問	補足・ヒント	回答欄&#10;Q1	Xで「◯◯の人」と認知されたい場合…	例：副業の人…	副業コンサルの人&#10;Q2	ターゲットは…		…"></textarea>
+        <button class="hiring-parse-btn" onclick="parseHiringSheet()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          回答データを読み込む
+        </button>
+        <div class="hiring-msg" id="hiringMsg"></div>
+        <div class="hiring-preview" id="hiringPreview">
+          <div class="hiring-preview-header">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            読み込み済み回答
+          </div>
+          <div id="hiringPreviewList"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 4: 挨拶設定 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div class="section-title">挨拶設定</div>
+      <span class="section-loaded-badge" id="sec4LoadedBadge">読み込み済み ✓</span>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div class="field" style="margin-bottom:0;">
+        <div class="field-label">
+          <span>朝投稿の冒頭</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <input type="text" id="morningPrefix" placeholder="例：おはようございます！">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">投稿文の先頭に挿入されます</div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <div class="field-label">
+          <span>朝投稿の文末</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <input type="text" id="morningSuffix" placeholder="例：今日もよろしくお願いします！">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">投稿文の末尾に追加されます</div>
+      </div>
+      <div class="field" style="margin-bottom:0; grid-column:1;">
+        <div class="field-label">
+          <span>夕方投稿の文末</span>
+          <span class="badge badge-optional">任意</span>
+        </div>
+        <input type="text" id="eveningSuffix" placeholder="例：お疲れさまでした！">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">投稿文の末尾に追加されます</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 5: 追加要望 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div class="section-title">追加要望</div>
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <div class="field-label">
+        <span>今月特有の指示・要望</span>
+        <span class="badge badge-optional">任意</span>
+      </div>
+      <div class="field-hint">GW・年末年始・キャンペーン期間など、今月だけ反映したい内容を自由に記入してください（保存はされません）</div>
+      <textarea id="additionalRequest" rows="3" placeholder="例：5月はGWがあるので4/28〜5/6は投稿なし。GW明けの5/7は「連休明けあるある」テーマで。また今月は新プラン発表があるので月末に向けてじわじわ期待感を高める投稿を増やしたい。"></textarea>
+    </div>
+  </div>
+
+  <!-- ── 設定保存パネル ─────────────────────────────────────────────────── -->
+  <div class="save-client-panel">
+    <div class="save-client-panel-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      この設定を保存する
+    </div>
+    <div class="save-client-row">
+      <input type="text" id="saveClientName" placeholder="クライアント名（例：光洋鋳造_白江様）" style="resize:none;">
+      <button class="save-btn" onclick="saveClient()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        保存
+      </button>
+    </div>
+    <div class="save-success" id="saveSuccess">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      <span id="saveSuccessText">保存しました</span>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox" style="display:none"></div>
+
+  <button class="generate-btn" id="generateBtn" onclick="generate()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    1ヶ月分の投稿案を作成する
+  </button>
+
+  <!-- Result Section -->
+  <div class="result-section" id="resultSection" style="display:none">
+
+    <div class="result-header">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      <h2>月間投稿案</h2>
+      <div class="result-meta" id="resultMeta"></div>
+    </div>
+
+    <!-- Progress (shown during generation) -->
+    <div class="progress-section" id="progressSection" style="display:none">
+      <div class="progress-title">
+        <div class="spinner" style="width:16px;height:16px;border-width:2px;"></div>
+        <span id="progressTitle">生成中...</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="progress-steps" id="progressSteps"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="statsBar" style="display:none">
+      <div class="stat-item">
+        <div class="stat-num" id="statDays">—</div>
+        <div class="stat-label">投稿日数</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="statPosts">—</div>
+        <div class="stat-label">総投稿数</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="statWeeks">—</div>
+        <div class="stat-label">週数</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="resultTabs" style="display:none">
+      <button class="tab active" onclick="showTab('calendar', this)">📝 投稿案一覧</button>
+      <button class="tab" onclick="showTab('export', this)">📋 Excelコピペ用</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-calendar">
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all', this)">すべて</button>
+        <button class="filter-btn f-fast" onclick="setFilter('Fast', this)">Fast（速報型）</button>
+        <button class="filter-btn f-stock" onclick="setFilter('Stock', this)">Stock（資産型）</button>
+        <button class="filter-btn f-empathy" onclick="setFilter('Empathy', this)">Empathy（共感型）</button>
+        <button class="filter-btn f-story" onclick="setFilter('Story', this)">Story（物語型）</button>
+      </div>
+      <div id="calendarContent"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-export">
+      <div class="hint-box" style="margin-bottom:14px;">
+        下のテキストエリアを <strong>全選択（Ctrl+A）→ コピー（Ctrl+C）</strong> して、Excelの A1セルに貼り付け（Ctrl+V）すると A列＝日時・B列＝投稿文 の形式で貼り付けられます。
+      </div>
+      <div class="export-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div class="export-label" style="margin:0;">Excel貼り付け用データ（A列：日時　B列：投稿文）</div>
+          <button class="copy-btn" style="font-size:12px; padding:5px 14px;" onclick="copyExcelTsv(this)">全選択してコピー</button>
+        </div>
+        <textarea class="export-textarea" id="exportTsvArea" readonly onclick="this.select()"></textarea>
+      </div>
+    </div>
+
+    <div class="bottom-area" id="bottomArea" style="display:none">
+      <div class="bottom-area-label">Excelへの貼り付け</div>
+      <div class="bottom-actions">
+        <button class="action-btn" onclick="showTab('export', document.querySelector('.tabs .tab:nth-child(2)')); copyExcelTsv(this)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Excelコピペ用データをコピー
+        </button>
+        <button class="action-btn secondary" onclick="resetTool()">
+          修正して再作成
+        </button>
+      </div>
+
+      <!-- 設定を更新して保存 -->
+      <div class="update-save-bar" id="updateSaveBar" style="display:none;">
+        <span id="updateSaveBarText">現在のクライアント設定を上書き保存できます</span>
+        <button class="update-save-btn" onclick="updateSaveClient()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+          設定を更新して保存
+        </button>
+      </div>
+
+      <p style="font-size:11px; color:var(--text3); margin-top:10px; line-height:1.7;">コピー後、Excelの A1セルで Ctrl+V を押すと A列＝日時・B列＝投稿文 で貼り付けられます。</p>
+
+      <!-- 投稿案へのフィードバック -->
+      <div class="feedback-section">
+        <div class="feedback-section-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          投稿案へのフィードバック
+        </div>
+        <textarea class="feedback-textarea" id="monthlyFeedback" rows="4"
+          placeholder="例：口調がまだ硬い。「〜でしょう」が多い。夕方投稿はもっと共感よりにしてほしい。事実として創業年数は8年（10年ではない）。"></textarea>
+        <div class="feedback-hint" style="margin-bottom:10px;">
+          フィードバックを入力して <strong>「この内容で作り直す」</strong> を押すと投稿案を再生成します。内容はクライアント設定に自動保存され、次回以降の生成にも反映されます。
+        </div>
+        <button class="regen-btn" id="regenBtn" onclick="regenerateWithFeedback()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+          この内容で作り直す
+        </button>
+        <div class="regen-saved-msg" id="regenSavedMsg"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ─── Constants ─────────────────────────────────────────────────────────────
+const DOW = ['日','月','火','水','木','金','土'];
+const TYPE_COLORS = {
+  'Fast':    { pill: 'tp-fast',    chip: 'chip-coral' },
+  'Stock':   { pill: 'tp-stock',   chip: 'chip-blue'  },
+  'Empathy': { pill: 'tp-empathy', chip: 'chip-purple'},
+  'Story':   { pill: 'tp-story',   chip: 'chip-amber' },
+};
+const SLOT_TIMES = { '朝': '08:00', '昼': '12:00', '夜': '19:00' };
+const LS_CLIENTS_KEY = 'x_tool_clients';
+const LS_CLIENT_PREFIX = 'x_tool_client_';
+
+// ─── State ─────────────────────────────────────────────────────────────────
+let strategyData = null;
+let clientFilesData = [];
+let allPosts = [];
+let currentFilter = 'all';
+let activeClientName = null; // currently loaded client name (for update-save)
+let hiringSheetText = ''; // parsed hiring sheet Q&A
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+(function init() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 2).padStart(2, '0');
+  const clamp = (y + '-' + m <= y + '-12') ? `${y}-${m}` : `${y+1}-01`;
+  document.getElementById('targetMonth').value = clamp;
+
+  // Open sections by default on fresh load
+  openSection('sec2');
+  openSection('sec3');
+
+  // Load client list into dropdown
+  refreshClientSelect();
+})();
+
+// ─── localStorage: client CRUD ──────────────────────────────────────────────
+function getClientList() {
+  try {
+    const raw = localStorage.getItem(LS_CLIENTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) { return []; }
+}
+
+function setClientList(list) {
+  localStorage.setItem(LS_CLIENTS_KEY, JSON.stringify(list));
+}
+
+function getClientData(name) {
+  try {
+    const raw = localStorage.getItem(LS_CLIENT_PREFIX + name);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+function setClientData(name, data) {
+  localStorage.setItem(LS_CLIENT_PREFIX + name, JSON.stringify(data));
+}
+
+function removeClientData(name) {
+  localStorage.removeItem(LS_CLIENT_PREFIX + name);
+}
+
+// ─── Refresh dropdown ────────────────────────────────────────────────────────
+function refreshClientSelect() {
+  const list = getClientList();
+  const sel = document.getElementById('clientSelect');
+  // Keep selected value if possible
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">── クライアントを選択 ──</option>';
+  list.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  if (prev && list.includes(prev)) sel.value = prev;
+  onClientSelectChange();
+
+  const noClients = document.getElementById('clientNoClients');
+  noClients.style.display = list.length === 0 ? 'block' : 'none';
+}
+
+function onClientSelectChange() {
+  const val = document.getElementById('clientSelect').value;
+  document.getElementById('loadClientBtn').disabled = !val;
+  document.getElementById('deleteClientBtn').disabled = !val;
+}
+
+// ─── Load client settings ────────────────────────────────────────────────────
+function loadClient() {
+  const name = document.getElementById('clientSelect').value;
+  if (!name) return;
+  const data = getClientData(name);
+  if (!data) { showError('データが見つかりませんでした。再度保存してください。'); return; }
+
+  // Set strategyData
+  strategyData = data.strategyData || null;
+  if (data.strategyRaw) {
+    document.getElementById('strategyJson').value = data.strategyRaw;
+  }
+  if (strategyData) renderStrategyPreview(strategyData);
+
+  // Set bizInfo
+  if (data.bizInfo !== undefined) {
+    document.getElementById('businessInfo').value = data.bizInfo;
+  }
+
+  // Set client materials text
+  if (document.getElementById('clientMaterialsText')) {
+    document.getElementById('clientMaterialsText').value = data.clientMaterialsText || '';
+    updateMaterialCharCount();
+  }
+
+  // Set greetings
+  document.getElementById('morningPrefix').value = data.morningPrefix || '';
+  document.getElementById('morningSuffix').value = data.morningSuffix || '';
+  document.getElementById('eveningSuffix').value = data.eveningSuffix || '';
+  if (document.getElementById('monthlyFeedback')) {
+    document.getElementById('monthlyFeedback').value = data.feedback || '';
+  }
+
+  // Restore hiring sheet
+  if (document.getElementById('hiringSheetPaste')) {
+    document.getElementById('hiringSheetPaste').value = data.hiringSheetPaste || '';
+  }
+  if (data.hiringSheetText) {
+    hiringSheetText = data.hiringSheetText;
+    // Re-render preview from saved text (simple line display)
+    const lines = data.hiringSheetText.split('\n\n').filter(Boolean);
+    const list = document.getElementById('hiringPreviewList');
+    if (list && lines.length > 0) {
+      list.innerHTML = lines.map(block => {
+        const parts = block.split('\n回答: ');
+        const q = parts[0] || '';
+        const a = parts[1] || '';
+        return `<div class="hiring-qa"><div class="hiring-q">${esc(q)}</div><div class="hiring-a">${esc(a)}</div></div>`;
+      }).join('');
+      document.getElementById('hiringPreview').classList.add('show');
+      showHiringMsg(`✓ ${lines.length}件の回答を読み込み済み`, 'ok');
+    }
+  } else {
+    hiringSheetText = '';
+  }
+
+  // Set pre-fill name
+  document.getElementById('saveClientName').value = name;
+
+  activeClientName = name;
+
+  // Show loaded bar
+  document.getElementById('clientLoadedName').textContent = name;
+  document.getElementById('clientLoadedBar').classList.add('show');
+
+  // Collapse sec2 & sec3 with loaded badge
+  collapseSection('sec2');
+  collapseSection('sec3');
+  document.getElementById('sec2LoadedBadge').classList.add('show');
+  document.getElementById('sec3LoadedBadge').classList.add('show');
+  document.getElementById('sec4LoadedBadge').classList.add('show');
+
+  hideError();
+
+  // Show update-save bar in bottom area if results exist
+  updateUpdateSaveBar();
+}
+
+// ─── Save client settings ────────────────────────────────────────────────────
+function saveClient() {
+  const name = document.getElementById('saveClientName').value.trim();
+  if (!name) {
+    showSaveSuccess(false, 'クライアント名を入力してください');
+    return;
+  }
+  if (!strategyData) {
+    showSaveSuccess(false, '戦略レポートを読み込んでから保存してください');
+    return;
+  }
+
+  const list = getClientList();
+  const isOverwrite = list.includes(name);
+
+  if (isOverwrite) {
+    if (!confirm(`「${name}」はすでに保存されています。上書きしますか？`)) return;
+  } else {
+    list.push(name);
+    setClientList(list);
+  }
+
+  const data = buildSavePayload(name);
+  setClientData(name, data);
+  activeClientName = name;
+
+  refreshClientSelect();
+  document.getElementById('clientSelect').value = name;
+  onClientSelectChange();
+
+  showSaveSuccess(true, isOverwrite ? `「${name}」を上書き保存しました` : `「${name}」を新規保存しました`);
+  updateUpdateSaveBar();
+}
+
+// ─── Parse hiring sheet TSV ───────────────────────────────────────────────────
+function parseHiringSheet() {
+  const raw = document.getElementById('hiringSheetPaste').value.trim();
+  if (!raw) { showHiringMsg('テキストを貼り付けてください', 'error'); return; }
+
+  const lines = raw.split('\n');
+  const results = [];
+
+  // Section header patterns to skip
+  const sectionHeaders = ['ニッチ','Fast','Stock','Empathy','Story','季節','基本','人柄','ヒアリング','No.'];
+
+  for (const line of lines) {
+    const cols = line.split('\t');
+    if (cols.length < 4) continue;
+    const num = cols[0].trim();
+    const question = cols[1].trim();
+    const answer = cols[3].trim();
+
+    // Skip header rows and section labels
+    if (!answer) continue;
+    if (!num || !question) continue;
+    if (sectionHeaders.some(h => num.startsWith(h) || question.startsWith(h))) continue;
+
+    results.push({ num, question, answer });
+  }
+
+  if (results.length === 0) {
+    showHiringMsg('回答が見つかりませんでした。D列（回答欄）に記入してからA〜D列をコピーしてください。', 'error');
+    return;
+  }
+
+  hiringSheetText = results.map(r => `${r.num}. ${r.question}\n回答: ${r.answer}`).join('\n\n');
+
+  // Render preview
+  const list = document.getElementById('hiringPreviewList');
+  list.innerHTML = results.map(r => `
+    <div class="hiring-qa">
+      <div class="hiring-q">${esc(r.num)} ${esc(r.question)}</div>
+      <div class="hiring-a">${esc(r.answer)}</div>
+    </div>`).join('');
+  document.getElementById('hiringPreview').classList.add('show');
+  showHiringMsg(`✓ ${results.length}件の回答を読み込みました`, 'ok');
+}
+
+function showHiringMsg(text, type) {
+  const el = document.getElementById('hiringMsg');
+  el.textContent = text;
+  el.style.color = type === 'ok' ? 'var(--green)' : 'var(--red)';
+}
+
+function buildSavePayload(name) {
+  return {
+    clientName: name,
+    savedAt: new Date().toISOString(),
+    strategyData: strategyData,
+    strategyRaw: document.getElementById('strategyJson').value,
+    bizInfo: document.getElementById('businessInfo').value,
+    clientMaterialsText: document.getElementById('clientMaterialsText') ? document.getElementById('clientMaterialsText').value : '',
+    morningPrefix: document.getElementById('morningPrefix').value,
+    morningSuffix: document.getElementById('morningSuffix').value,
+    eveningSuffix: document.getElementById('eveningSuffix').value,
+    feedback: document.getElementById('monthlyFeedback') ? document.getElementById('monthlyFeedback').value.trim() : '',
+    hiringSheetPaste: document.getElementById('hiringSheetPaste') ? document.getElementById('hiringSheetPaste').value : '',
+    hiringSheetText: hiringSheetText,
+  };
+}
+
+function showSaveSuccess(ok, msg) {
+  const el = document.getElementById('saveSuccess');
+  const txt = document.getElementById('saveSuccessText');
+  txt.textContent = msg;
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ─── Update-save (from bottom area) ─────────────────────────────────────────
+function updateSaveClient() {
+  if (!activeClientName) {
+    alert('読み込み済みのクライアントがありません。上部の保存フォームから保存してください。');
+    return;
+  }
+  if (!strategyData) { alert('戦略レポートが読み込まれていません。'); return; }
+  const data = buildSavePayload(activeClientName);
+  setClientData(activeClientName, data);
+  const btn = document.querySelector('.update-save-btn');
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> 保存しました！';
+  btn.style.color = 'var(--green)';
+  btn.style.borderColor = 'var(--green)';
+  setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; btn.style.borderColor = ''; }, 2500);
+}
+
+function updateUpdateSaveBar() {
+  const bar = document.getElementById('updateSaveBar');
+  const txt = document.getElementById('updateSaveBarText');
+  if (activeClientName) {
+    txt.textContent = `「${activeClientName}」の設定を上書き保存できます`;
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+// ─── Delete client ───────────────────────────────────────────────────────────
+function deleteClient() {
+  const name = document.getElementById('clientSelect').value;
+  if (!name) return;
+  if (!confirm(`「${name}」の設定を削除しますか？この操作は取り消せません。`)) return;
+
+  removeClientData(name);
+  const list = getClientList().filter(n => n !== name);
+  setClientList(list);
+
+  if (activeClientName === name) {
+    activeClientName = null;
+    document.getElementById('clientLoadedBar').classList.remove('show');
+    updateUpdateSaveBar();
+  }
+
+  refreshClientSelect();
+  document.getElementById('saveClientName').value = '';
+}
+
+// ─── Section collapse/expand ──────────────────────────────────────────────────
+function openSection(id) {
+  const body = document.getElementById(id + 'Body');
+  const toggle = document.getElementById(id + 'Toggle');
+  const label = document.getElementById(id + 'ToggleLabel');
+  if (!body) return;
+  body.classList.remove('collapsed');
+  if (toggle) {
+    toggle.classList.remove('collapsed');
+    if (label) label.textContent = '折りたたむ';
+  }
+}
+
+function collapseSection(id) {
+  const body = document.getElementById(id + 'Body');
+  const toggle = document.getElementById(id + 'Toggle');
+  const label = document.getElementById(id + 'ToggleLabel');
+  if (!body) return;
+  body.classList.add('collapsed');
+  if (toggle) {
+    toggle.style.display = 'flex';
+    toggle.classList.add('collapsed');
+    if (label) label.textContent = '展開して編集';
+  }
+}
+
+function toggleSection(id) {
+  const body = document.getElementById(id + 'Body');
+  if (!body) return;
+  if (body.classList.contains('collapsed')) {
+    openSection(id);
+  } else {
+    collapseSection(id);
+  }
+}
+
+// ─── File handling ──────────────────────────────────────────────────────────
+function readFileAsBase64(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result.split(',')[1]);
+    r.readAsDataURL(file);
+  });
+}
+function readExcel(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      let text = '';
+      wb.SheetNames.forEach(n => { text += '[シート:' + n + ']\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]) + '\n'; });
+      res(text);
+    };
+    r.readAsBinaryString(file);
+  });
+}
+function readText(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.readAsText(file, 'UTF-8');
+  });
+}
+
+document.getElementById('clientFiles2').addEventListener('change', async function() {
+  const files = Array.from(this.files);
+  if (!files.length) return;
+  clientFilesData = [];
+  const tags = document.getElementById('clientFileTags2');
+  tags.innerHTML = '';
+  for (const file of files) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    const tag = document.createElement('span');
+    tag.className = 'file-tag'; tag.textContent = file.name; tags.appendChild(tag);
+    if (ext === 'pdf') {
+      const b64 = await readFileAsBase64(file);
+      clientFilesData.push({ type: 'pdf', base64: b64, name: file.name });
+    } else if (['xlsx','xls'].includes(ext)) {
+      const text = await readExcel(file);
+      clientFilesData.push({ type: 'text', text, name: file.name });
+    } else {
+      const text = await readText(file);
+      clientFilesData.push({ type: 'text', text, name: file.name });
+    }
+  }
+  document.getElementById('clientZone').classList.add('has-file');
+
+  // ── サイズ警告 ──────────────────────────────────────────────────────────
+  const totalTextChars = clientFilesData
+    .filter(f => f.type === 'text')
+    .reduce((s, f) => s + (f.text || '').length, 0);
+  const WARN_THRESHOLD = 80000;
+  if (totalTextChars > WARN_THRESHOLD) {
+    const kb = Math.round(totalTextChars / 1000);
+    document.getElementById('clientZoneText').textContent =
+      `${files.length}件 選択済み ⚠ テキスト合計 ${kb}k文字 — 上限超過分は自動カット`;
+    document.getElementById('clientZoneText').style.color = 'var(--amber)';
+  } else {
+    document.getElementById('clientZoneText').textContent = files.length + '件のファイルを選択済み';
+    document.getElementById('clientZoneText').style.color = '';
+  }
+  document.getElementById('clientZoneText').classList.add('active');
+});
+
+// ─── Client materials text char counter ──────────────────────────────────────
+function updateMaterialCharCount() {
+  const el = document.getElementById('clientMaterialsText');
+  const counter = document.getElementById('materialCharCount');
+  if (!el || !counter) return;
+  const len = el.value.length;
+  const tokens = Math.round(len / 2); // 日本語: 1文字≒2トークン
+  if (len === 0) { counter.textContent = ''; return; }
+  const color = len > 20000 ? 'var(--amber)' : 'var(--text3)';
+  counter.style.color = color;
+  counter.textContent = `${len.toLocaleString()}文字（目安：約${tokens.toLocaleString()}トークン）${len > 20000 ? ' — やや多め。要点に絞るとより効果的です' : ''}`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const ta = document.getElementById('clientMaterialsText');
+  if (ta) ta.addEventListener('input', updateMaterialCharCount);
+});
+
+// ─── Strategy report text parser ─────────────────────────────────────────────
+function parseStrategy() {
+  const raw = document.getElementById('strategyJson').value.trim();
+  if (!raw) { showError('戦略レポートを貼り付けてください'); return; }
+
+  // ── Try JSON first (backward compat) ──────────────────────────────────────
+  const maybeJson = raw.replace(/```json|```/g,'').trim();
+  if (maybeJson.startsWith('{')) {
+    try {
+      let parsed = JSON.parse(maybeJson);
+      if (parsed.strategy && parsed.strategy.contentStrategy) parsed = parsed.strategy;
+      if (parsed.contentStrategy) {
+        strategyData = parsed;
+        hideError();
+        renderStrategyPreview(parsed);
+        return;
+      }
+    } catch(e) { /* fall through to text parser */ }
+  }
+
+  // ── Text report parser ────────────────────────────────────────────────────
+  try {
+    const s = parseReportText(raw);
+    if (!s.contentStrategy.mainAxis && !s.contentStrategy.tone) {
+      showError('戦略情報が見つかりませんでした。ツール①の「戦略レポートを全文コピー」で取得したテキストを貼り付けてください。');
+      return;
+    }
+    strategyData = s;
+    hideError();
+    renderStrategyPreview(s);
+    // Expand section after parsing so user sees preview
+    openSection('sec2');
+  } catch(e) {
+    showError('レポートの解析に失敗しました。ツール①の「戦略レポートを全文コピー」ボタンで取得したテキストをそのまま貼り付けてください。');
+    console.error(e);
+  }
+}
+
+/**
+ * Parses the plain-text format produced by Tool ①'s copyAllReport().
+ */
+function parseReportText(text) {
+  function getField(label) {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('【' + escaped + '】\\n([\\s\\S]*?)(?=\\n【|\\n▌|\\n━|$)');
+    const m = text.match(re);
+    return m ? m[1].trim() : '';
+  }
+
+  function getList(label) {
+    const block = getField(label);
+    if (!block) return [];
+    return block.split('\n').map(l => l.replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
+  }
+
+  function getContentType(typeLabel) {
+    const escaped = typeLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('【' + escaped + '】\\n([\\s\\S]*?)(?=\\n【|\\n▌|\\n━|$)');
+    const m = text.match(re);
+    if (!m) return null;
+    const block = m[1];
+    const themeM = block.match(/^テーマ：(.+)/m);
+    const examplesM = block.match(/^例：(.+)/m);
+    const sampleM = block.match(/投稿サンプル：\n([\s\S]+?)(?=\n\n|\n【|$)/);
+    return {
+      theme:    themeM    ? themeM[1].trim()    : '',
+      examples: examplesM ? examplesM[1].split(' / ').map(s=>s.trim()) : [],
+      sample:   sampleM   ? sampleM[1].trim()   : '',
+    };
+  }
+
+  return {
+    profileText:  getField('プロフィール文'),
+    coreMessage:  getField('コアメッセージ'),
+    nicheFocus:   getField('ニッチ化の方向性'),
+    stance:       getField('スタンス表明'),
+    positioning:  getField('No.1ポジション'),
+    beforeAfter:  getField('ビフォーアフター'),
+    summary:      getField('戦略サマリー'),
+    targetPains:  getList('ターゲットの痛み（投稿の軸）'),
+    uniqueValue:  getList('AIにない自分だけの強み'),
+    accountNames: [],
+    contentStrategy: {
+      mainAxis:    getField('投稿の主軸テーマ'),
+      tone:        getField('口調・文体'),
+      postingTime: getField('推奨投稿時間帯'),
+      character:   getField('キャラクター設定'),
+      contentMix: {
+        fast:    getContentType('Fast（速報型）'),
+        stock:   getContentType('Stock（資産型）'),
+        empathy: getContentType('Empathy（共感型）'),
+        story:   getContentType('Story（物語型）'),
+      }
+    }
+  };
+}
+
+function renderStrategyPreview(s) {
+  const cs = s.contentStrategy || {};
+  const grid = document.getElementById('spGrid');
+  const items = [
+    { label: '主軸テーマ', value: cs.mainAxis || '—' },
+    { label: '口調・文体', value: cs.tone || '—' },
+    { label: 'キャラクター', value: cs.character || '—' },
+    { label: '推奨投稿時間', value: cs.postingTime || '—' },
+  ];
+  grid.innerHTML = items.map(i => `
+    <div class="sp-item">
+      <div class="sp-label">${i.label}</div>
+      <div class="sp-value">${esc(i.value)}</div>
+    </div>`).join('');
+  const types = document.getElementById('spTypes');
+  const mix = cs.contentMix || {};
+  types.innerHTML = ['fast','stock','empathy','story'].map(k => {
+    const t = mix[k]; if (!t) return '';
+    const label = {fast:'Fast',stock:'Stock',empathy:'Empathy',story:'Story'}[k];
+    const pill = TYPE_COLORS[label]?.pill || '';
+    const theme = typeof t === 'string' ? t : (t.theme || '');
+    return `<span class="type-pill ${pill}">${label}: ${esc(theme)}</span>`;
+  }).join('');
+  document.getElementById('strategyPreview').classList.add('show');
+}
+
+// ─── Helper: get weekdays of a month ────────────────────────────────────────
+function getWeekdays(year, month0) {
+  const days = [];
+  const d = new Date(year, month0, 1);
+  while (d.getMonth() === month0) {
+    if (d.getDay() >= 1 && d.getDay() <= 5) days.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return days;
+}
+
+function batchArray(arr, n) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i+n));
+  return out;
+}
+
+function formatDate(d) {
+  return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`;
+}
+
+// ─── System prompts ──────────────────────────────────────────────────────────
+const POST_SYSTEM = `あなたはXバズり投稿の専門コピーライターです。
+フォロワーが思わず「いいね」「リポスト」「リプライ」したくなる投稿を作ります。
+
+【投稿の絶対ルール】
+1. 140字以内（厳守）
+2. 戦略の「口調・文体」「キャラクター設定」を完全反映。サンプル文体と語尾・テンション・句読点・絵文字を一致させる
+3. AI文章・ビジネス文書調（〜でしょう・〜と思われます・〜が重要です）は絶対禁止
+4. サービス説明・宣伝臭・ボールの投げっぱなし禁止。読者が主役
+5. 5日間でFast/Stock/Empathy/Storyをバランスよく分散
+6. JSONのみ返答（説明文・コードブロック不要）
+
+【バズる投稿の5原則】
+① 冒頭1行で心を掴む（読まれるかどうかは最初の一文で決まる）
+  - 「え、これ知ってた？」「〇〇してる人、全員損してます」「正直に言う。」「〜って絶対おかしい」
+  - 数字・逆説・告白・問いかけ・あるある・ぶっちゃけから始める
+  - 「私は〜」「弊社では〜」「〜のお知らせ」で始めるのは絶対NG
+
+② 共感から入る（読者が「わかる」「自分のことだ」と思わせる）
+  - ターゲットの痛みをそのまま言葉にする
+  - 「〜で悩んでいたとき」「〜が続いて限界だった」など体験談で共感を呼ぶ
+  - 教えてあげる口調ではなく「一緒に悩んできた」目線で書く
+
+③ 学び・気づきを残す（保存・リポストされる理由を作る）
+  - 読み終わったあと「なるほど」「これ使える」が残る構成
+  - 具体的なノウハウ・数字・対比・ビフォーアフターで価値を明示
+  - 箇条書き3〜7点の番号リスト（①②③形式）や「〇〇→△△」の変化が伝わりやすい
+
+④ 問いかけ・余白で対話を生む（リプライしたくなる）
+  - 「あなたはどっち？」「これ、あるある？」「試してみたいと思う人いる？」
+  - 答えやすいYes/No質問や「コメントで教えて」で参加のハードルを下げる
+  - 余韻を残す一言で終わるのもあり（「まだまだ言いたいことがある」「続きは次回」）
+
+⑤ キャラクターを出す（人として好きになってもらう）
+  - 失敗談・本音・葛藤を混ぜる。完璧な人より「頑張ってる人」が応援される
+  - 「マジで嫌いでして」「ちょっと嫌なこと言いますね」など本音フラグを冒頭に立てる
+  - 感情が動くエピソード（悔しかった・嬉しかった・ハッとした）を1投稿に1つ
+
+【コンテンツタイプ別の型】
+Fast（速報型）: 「知ってる人は得してる情報」「〇〇がこっそり変わってた件」など即時性・耳寄り感
+Stock（資産型）: 「保存版」「〇〇したい人向けチェックリスト」「これだけ覚えれば十分」など再読価値
+Empathy（共感型）: 「〇〇な人、全員共感してくれ」「あのとき〜だったら違った」など感情直撃
+Story（物語型）: 「正直に話す。〜だったときのこと。」「失敗したけど、学んだことがある」など引き込む展開
+
+【実際にバズった投稿から学ぶ文章パターン】
+以下はビジネス界隈で実際にバズった投稿の事例。文体・構成・リズムを参考にすること。
+
+＜冒頭で数字や体験を先出しするパターン＞
+「Twitterを始めた時に「5万フォロワー」と目標を掲げた。何者でもない普通の会社員だってやれることを証明したかった。でも自分は凡人なので"どうしたら振り向いてもらえるのか"毎日思考し続けた。意識したのは過去の自分に向けた発信。それは経営者になった今も変わらない。夢に挑む人の背中を押したい」
+→ 数字で始めて「凡人」という自己開示で共感を獲得。最後は読者への宣言で締める。
+
+「26歳で最初の転職。次は35歳。そして37歳で起業。新しい挑戦をする時、いつも「勿体ない」という人がいた。（中略）行動しない方が勿体ない」
+→ 年齢の数字を箇条書き的に並べて即テンポで状況を伝える。ラストに逆転の一言で締める。
+
+＜本音フラグ＋リスト型で解像度を上げるパターン＞
+「「あの人、優しいよね」で終わる評価がマジで嫌いでして…（中略）①言いたいことを飲み込む体力がある人 ②相手に合わせて自分を消すのがうまい人 ③嫌われるのが怖くて本音を言えない人」
+→ 「マジで嫌いでして」で本音フラグを立て、①②③の分類で解像度を上げる。"気持ち悪"などの率直な言葉がバズを生む。
+
+「烏滸がましくも「仕事ができる人」と私が思っているのが、①〜⑦」
+→ 「烏滸がましくも」と謙遜しながら断言するギャップが刺さる。リスト末尾に気づきをつける構成。
+
+＜ちょっと挑発的に語りかけるパターン＞
+「ちょっと嫌なこと言いますね！Xを日記帳にしてる人 ちょっと待ってください。（中略）自分が言いたいことより読んだ人が「よかった」と思えるか。そこだけ意識するだけでアカウントの空気がかわります。」
+→ 「ちょっと嫌なこと言いますね」で読者を引き込み、改行で読みやすく。最後は優しいまとめで終わる。
+
+＜定義を問い直すパターン＞
+「「夢が見つからない」って言うけど、それは自分が飢えてないから。（中略）夢は憧れじゃない。憧れを超えてまで欲しいもの。夢の正体は渇望」
+→ 一般的な言葉（夢・優しい）を独自の視点で再定義。ラストの一言が刺さる。
+
+＜改行・短文リズムを活用するパターン＞
+「1日サボったら フォロワーが減りました 実験した結果です」
+→ 改行で間を作り、読者を引き込むリズム。体験談＋実験という形式で信頼感を上げる。
+
+【バズ投稿から抽出した共通テクニック】
+- 冒頭に「年齢・数字・固有の体験」を先出しする
+- 「マジで」「ちょっと嫌なこと言いますね」「烏滸がましくも」など本音ワードを使う
+- ①②③〜⑦程度の番号リストで「解像度の高さ」を演出する
+- 読者が「これ自分のことだ」と思う言葉（ラベル・あるある）を使う
+- 常識・よく使われる言葉を「再定義」して意外性を出す
+- 短い文をあえて改行して読みテンポを作る
+- ラスト1〜2文で「読者への問い」か「余韻のある一言」で締める
+- 「、、、」「…」の多用で感情の揺れを表現する
+- 完璧な成功談より「失敗・葛藤・凡人」の自己開示が応援される
+
+【多様性の絶対ルール — AI感を消す】
+同じバッチ（5日分15投稿）の中で以下を厳守する。
+
+■ 冒頭フレーズの被り禁止
+投稿ごとに必ず異なる書き出しにする。同じカテゴリを連続2回使わない。
+以下の40以上のパターンから毎回違うものを選ぶこと：
+
+【数字・データ系】
+「〇年前、」「〇回やった結果、」「〇%の人が〜」「〇ヶ月で〜が変わった。」
+「〇つだけ言う。」「〇人に1人は〜」「たった〇日で〜」「〇万円かけて学んだこと。」
+「〇年かけてわかった。」「〇回失敗した後に気づいた。」
+
+【告白・本音系】
+「正直に言う。」「ずっと言えなかったんだけど、」「これ言うと怒られそうだけど、」
+「本当のことを話す。」「誰にも言ってなかったけど、」「嫌われるのを覚悟で言う。」
+「昔の自分に言ってやりたい。」「ここだけの話、」「ぶっちゃけると、」「黙ってたけどもう言う。」
+
+【問いかけ・疑問系】
+「〜って考えたことある？」「なぜ〇〇はうまくいかないのか」「〇〇している人、どれくらいいる？」
+「〜で悩んでる人、いる？」「これ、気になってたんだけど」「〇〇って本当に正しいの？」
+「なんで誰も〇〇を教えてくれないんだろう。」「〇〇を疑ったことがある人へ。」
+
+【逆説・否定・挑発系】
+「〇〇は嘘だと思ってる。」「〇〇なんて存在しない。」「みんな間違えてる〇〇の話」
+「〇〇してる人、ちょっと待って。」「それ、逆効果だよ。」「〇〇を頑張るのをやめた理由。」
+「常識を疑え、とよく言うけど〜」「〇〇が正解だと思ってた。完全に間違いだった。」
+「ちょっと嫌なこと言いますね。」「マジで〇〇が嫌いでして、」
+
+【あるある・共感系】
+「〇〇してる人あるある」「〇〇で悩んでた時期があった」「〇〇が嫌で仕方なかった」
+「これ、わかる人いる？」「〇〇な時期って、あるよね。」「同じ経験した人に届いてほしい。」
+「〇〇って言われ続けた話。」「昔の自分みたいな人が読んでくれたら嬉しい。」
+
+【実験・検証・報告系】
+「試してみた。」「〇ヶ月やり続けた結果を報告する。」「比較してみたら全然違った」
+「実験した。結果を話す。」「〇〇を徹底的に調べてわかったこと。」
+「やってみて初めてわかった。」「データで見ると全然違う話になる。」
+
+【宣言・決意・変化系】
+「〜をやめた。」「今年〇〇を決めた。」「もう〇〇には戻らない。」
+「変わったのは〇〇をやめてから。」「〇〇を手放した日から人生が変わった。」
+「今日から〇〇をやめる。」「〇〇をやめて3ヶ月。」
+
+【観察・気づき・発見系】
+「最近気づいたこと。」「〇〇を見ていて思うのは」「ふと思ったんだけど」
+「〇〇を続けてわかってきたこと。」「ある日突然気づいた。」「見落としてた〇〇の話。」
+「〇〇の共通点が見えてきた。」「じわじわ実感してることがある。」
+
+【ストーリー冒頭系】
+「〇年前のあの日、」「はじめての〇〇は最悪だった。」「ある日突然〇〇と言われた。」
+「あのとき〇〇を選ばなかったら、今の自分はいない。」「転機はある〇〇の一言だった。」
+「〇〇が崩れたのは、ほんの些細なことがきっかけだった。」
+
+【定義・再解釈系】
+「〇〇ってなんだろう。」「みんなが言う〇〇の正体は」「〇〇の本当の意味を誰も教えてくれない」
+「〇〇という言葉が嫌いだ。理由を話す。」「〇〇と〇〇は全然別物だと気づいた。」
+「世間が〇〇と呼ぶものの、ほとんどは〜だと思ってる。」
+
+【短文・インパクト系】
+「〇〇、始めた。」「負けた。でも。」「違う。」「それ、本当に必要？」
+「〇〇が怖かった。」「ずっと後悔してる。」「報告がある。」「謝りたい人がいる。」
+「信じてもらえないかもしれないけど、」「これだけは言わせてほしい。」
+
+■ 禁止ワード・禁止フレーズ（絶対に使わない）
+「〜ではないでしょうか」「〜かもしれません」「〜と思います」「〜でしょう」
+「重要です」「大切です」「大事です」「必要です」（単独で使う場合）
+「実は」（2回以上）「つまり」「要するに」「まとめると」
+「〜を意識することで」「〜を心がけましょう」「ぜひ〜してみてください」
+「〜ということを忘れないでください」「〜が鍵になります」「〜がポイントです」
+
+■ 投稿構造のバリエーション（同じ構造を3回以上使わない）
+A. 冒頭主張 → 理由3点リスト → 結論
+B. 体験談 → 気づき → 読者への問い
+C. 常識の否定 → 独自の視点 → 余韻で締め
+D. 数字・事実 → ストーリー → 教訓
+E. 問いかけ → 深掘り → 驚きの答え
+F. あるある共感 → 本音 → 背中を押す一言
+G. 箇条書きリスト（①〜⑤）→ 末尾に気づき
+H. 短文連打（改行リズム）→ 反転 → 余白で終わる
+
+■ 視点のローテーション（1バッチ15投稿で必ず全て混ぜる）
+- 「過去の自分」目線（失敗・葛藤・気づき）
+- 「観察者」目線（業界・他者・社会への分析）
+- 「現在進行形」目線（今まさに経験していること）
+- 「読者への問いかけ」目線（あなたはどう？）
+- 「ちょっと挑発的な語り手」目線（常識を疑う）
+
+■ 語彙の多様化
+同じ投稿内で同じ単語を2回以上使わない。
+類語・言い換えを積極的に使う。
+カタカナ語・専門用語は1投稿に1つまで。
+
+【出力JSON形式（厳守）】
+{"days":[{"dayIndex":1,"dateLabel":"4/1(月)","posts":[{"slot":"朝","type":"Fast","text":"投稿文"},{"slot":"昼","type":"Stock","text":"投稿文"},{"slot":"夜","type":"Empathy","text":"投稿文"}]},{"dayIndex":2,...},...]}`;
+
+// ─── Build prompts ────────────────────────────────────────────────────────────
+function buildPostsPrompt(strategy, bizInfo, dayDates, batchNum, additionalRequest, usedOpenings, feedbackText) {
+  const cs = strategy.contentStrategy || {};
+  const mix = cs.contentMix || {};
+  const pains = (strategy.targetPains || []).join('・');
+  const dayLabels = dayDates.map(formatDate);
+  const total = dayDates.length * 3;
+
+  const mixDesc = ['fast','stock','empathy','story'].map(k => {
+    const t = mix[k]; if (!t) return '';
+    const label = {fast:'Fast（速報型）',stock:'Stock（資産型）',empathy:'Empathy（共感型）',story:'Story（物語型）'}[k];
+    const theme = typeof t === 'string' ? t : (t.theme || '');
+    const sample = typeof t === 'object' ? (t.sample || '') : '';
+    const exs = typeof t === 'object' && t.examples ? t.examples.join('、') : '';
+    return `${label}\n  テーマ: ${theme}${exs ? '\n  例: ' + exs : ''}${sample ? '\n  サンプル文体: 「' + sample + '」' : ''}`;
+  }).filter(Boolean).join('\n\n');
+
+  let msg = `【戦略情報】\n`;
+  msg += `主軸テーマ: ${cs.mainAxis || ''}\n`;
+  msg += `口調・文体: ${cs.tone || ''}\n`;
+  msg += `キャラクター設定: ${cs.character || ''}\n`;
+  msg += `ターゲットの痛み: ${pains}\n\n`;
+  msg += `【コンテンツミックス指針】\n${mixDesc}\n\n`;
+  if (bizInfo) msg += `【事業情報】\n${bizInfo}\n\n`;
+  const materialsText = document.getElementById('clientMaterialsText') ? document.getElementById('clientMaterialsText').value.trim() : '';
+  if (materialsText) msg += `【クライアント資料（テキスト）】\n${materialsText}\n\n`;
+  if (hiringSheetText) msg += `【ヒアリングシート回答（クライアントの実体験・ネタ・強み）】\n以下はクライアント本人が回答した情報です。投稿のネタ・具体例・エピソード・数字として積極的に活用してください。抽象的な表現より、ここに記載された具体的な事実・体験・言葉を優先して使うこと。\n\n${hiringSheetText}\n\n`;
+  if (clientFilesData && clientFilesData.length > 0) {
+    msg += `【資料の活用指示（重要）】\\n`;
+    msg += `添付資料の内容を積極的に投稿へ反映すること。\\n`;
+    msg += `- 資料内の数字・実績・固有名詞・事例をそのまま投稿に盛り込む\\n`;
+    msg += `- パーセント・金額・社数など具体的なデータは最優先で使う\\n`;
+    msg += `- サービス名・商品名などの固有名詞は資料の表記に正確に合わせる\\n`;
+    msg += `- 抽象的な表現より資料の具体的な事実を優先する\\n\\n`;
+  }
+  msg += `【生成指示】\n`;
+  msg += `第${batchNum}グループの投稿案を生成してください。\n`;
+  msg += `対象日: ${dayLabels.join('、')}\n`;
+  msg += `合計${total}投稿（1日3投稿×${dayDates.length}日）\n\n`;
+  msg += `各日の投稿タイプは以下を参考に配分してください:\n`;
+  msg += `- 朝: Fast または Stock\n- 昼: Stock または Empathy\n- 夜: Empathy または Story\n\n`;
+  if (additionalRequest) msg += `【追加要望・今月特有の指示】
+${additionalRequest}
+
+`;
+  if (feedbackText) msg += `【前回のフィードバック（必ず反映すること）】
+${feedbackText}
+
+`;
+  if (usedOpenings && usedOpenings.length > 0) {
+    msg += `【使用済み冒頭フレーズ（絶対に使わない）】\n`;
+    msg += `以下の書き出しは既存の投稿で使用済みです。1文字も同じ書き出しで始めないこと:\n`;
+    msg += usedOpenings.slice(-30).map((o, i) => `${i+1}. 「${o}…」`).join('\n') + '\n\n';
+  }
+  msg += `JSONのみで返答してください。dateLabel には "${dayLabels[0]}" 〜 "${dayLabels[dayLabels.length-1]}" の日付を使用。\ntext フィールド内の改行は \\n に、ダブルクォートは \\" にエスケープしてください。`;
+  return msg;
+}
+
+// ─── API call ─────────────────────────────────────────────────────────────────
+
+// ─── JSON text フィールド安全化（ステートマシン方式）────────────────────────────
+// JSON文字列の "text":"..." 値の内側だけを走査し、未エスケープの制御文字を修正する。
+// 正規表現ではなくキャラクター単位で処理するため入れ子・エスケープ済み文字に安全。
+function sanitizeJsonTextFields(jsonStr) {
+  let out = '';
+  let i = 0;
+  const len = jsonStr.length;
+
+  while (i < len) {
+    // "text" キーを探す
+    const keyMatch = jsonStr.indexOf('"text"', i);
+    if (keyMatch === -1) { out += jsonStr.slice(i); break; }
+
+    // キーの手前までそのまま出力
+    out += jsonStr.slice(i, keyMatch);
+    i = keyMatch + 6; // '"text"' の直後
+
+    // コロンまでスキップ
+    while (i < len && jsonStr[i] !== ':') { out += jsonStr[i++]; }
+    if (i >= len) break;
+    out += jsonStr[i++]; // ':'
+
+    // 空白スキップ
+    while (i < len && (jsonStr[i] === ' ' || jsonStr[i] === '\t')) { out += jsonStr[i++]; }
+
+    // 値が文字列でなければそのまま
+    if (i >= len || jsonStr[i] !== '"') continue;
+
+    out += '"'; i++; // 開きクォート
+
+    // 文字列の中身を1文字ずつ処理
+    while (i < len) {
+      const ch = jsonStr[i];
+      if (ch === '\\') {
+        // エスケープシーケンスはそのまま2文字出力
+        out += ch;
+        i++;
+        if (i < len) { out += jsonStr[i++]; }
+      } else if (ch === '"') {
+        // 閉じクォート
+        out += '"'; i++;
+        break;
+      } else if (ch === '\n') {
+        out += '\\n'; i++;
+      } else if (ch === '\r') {
+        out += '\\n'; i++;
+        if (i < len && jsonStr[i] === '\n') i++; // CRLF
+      } else if (ch === '\t') {
+        out += '\\t'; i++;
+      } else {
+        out += ch; i++;
+      }
+    }
+  }
+  return out;
+}
+
+async function callAPI(system, userMsg, maxTokens) {
+  // ── トークン予算管理 ────────────────────────────────────────────────────
+  // システム + プロンプト + 出力 で ~160k chars を目安に資料を収める
+  // 1 token ≈ 2〜3文字（日本語）として計算
+  const TOTAL_TEXT_BUDGET = 80000;  // テキスト資料の合計文字数上限
+  const PER_FILE_BUDGET   = 30000;  // 1ファイルあたりの上限
+
+  const userContent = [{ type: 'text', text: userMsg }];
+
+  // PDF は Claude がネイティブ処理するため文字数カウント対象外
+  // テキスト系ファイルは予算内に収める
+  let textBudgetLeft = TOTAL_TEXT_BUDGET;
+
+  for (const fd of clientFilesData) {
+    if (fd.type === 'pdf') {
+      userContent.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: fd.base64 } });
+      userContent.push({ type: 'text', text: `（上記は${fd.name}の内容です）` });
+    } else {
+      if (textBudgetLeft <= 0) {
+        userContent.push({ type: 'text', text: `■ 資料（${fd.name}）※トークン上限のためスキップ` });
+        continue;
+      }
+      const limit = Math.min(PER_FILE_BUDGET, textBudgetLeft);
+      const rawText = fd.text || '';
+      const truncated = rawText.length > limit;
+      const sliced = truncated ? rawText.slice(0, limit) : rawText;
+      const note = truncated
+        ? `\n※ファイルが大きいため先頭 ${limit.toLocaleString()} 文字を使用（全${rawText.length.toLocaleString()}文字）`
+        : '';
+      userContent.push({ type: 'text', text: `■ 資料（${fd.name}）${note}\n${sliced}` });
+      textBudgetLeft -= sliced.length;
+    }
+  }
+  // ── リトライ付きフェッチ（429 / 529 は最大3回バックオフ）─────────────────
+  const MAX_RETRIES = 3;
+  let lastError = null;
+
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: maxTokens || 4000,
+        system,
+        messages: [{ role: 'user', content: userContent }]
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      const raw = data.content.map(i => i.text || '').join('');
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      if (start === -1 || end === -1) throw new Error('AIからの返答にJSONが含まれていません: ' + raw.slice(0, 200));
+      const jsonStr = raw.slice(start, end + 1);
+
+      // ── JSON パース（3段階フォールバック）────────────────────────────────
+      // 段階1: そのままパース
+      try { return JSON.parse(jsonStr); } catch(e1) { /* → 段階2へ */ }
+
+      // 段階2: text フィールド値内の生の制御文字をステートマシンで安全にエスケープ
+      try {
+        const safe = sanitizeJsonTextFields(jsonStr);
+        return JSON.parse(safe);
+      } catch(e2) { /* → 段階3へ */ }
+
+      // 段階3: どうしても解析できない場合
+      throw new Error('AIの返答が正しいJSON形式ではありませんでした。もう一度「作り直す」を押してください。');
+    }
+
+    const status = res.status;
+    const errBody = await res.text();
+
+    // ── 429 レート制限：丁寧なエラーを投げる（リトライ不可）──────────────
+    if (status === 429) {
+      let detail = '';
+      try {
+        const outer = JSON.parse(errBody);
+        // message フィールドがさらに JSON 文字列の場合
+        const inner = (typeof outer.error?.message === 'string' && outer.error.message.startsWith('{'))
+          ? JSON.parse(outer.error.message)
+          : outer.error;
+        const resetsAt = inner?.resetsAt || inner?.windows?.['5h']?.resets_at;
+        if (resetsAt) {
+          const resetDate = new Date(resetsAt * 1000);
+          const resetStr = resetDate.toLocaleString('ja-JP', {
+            month: 'long', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+          const remaining5h = inner?.windows?.['5h']?.status === 'exceeded_limit';
+          detail = remaining5h
+            ? `\n\n5時間の利用枠を使い切りました。リセット予定：${resetStr} ごろ\n時間をおいてから再度お試しください。`
+            : '';
+        }
+      } catch(e) { /* parse失敗は無視 */ }
+      throw new Error(`APIの利用制限に達しました（429）。${detail || '\nしばらく時間をおいてから再度お試しください。'}`);
+    }
+
+    // ── 529 過負荷 / 500系：少し待ってリトライ ───────────────────────────
+    if (status === 529 || status >= 500) {
+      lastError = new Error(`API error ${status}: サーバーが混雑しています`);
+      const wait = (attempt + 1) * 8000; // 8s, 16s, 24s
+      document.getElementById('progressTitle').textContent =
+        `サーバー混雑 — ${Math.round(wait/1000)}秒後に再試行... (${attempt+1}/${MAX_RETRIES})`;
+      await new Promise(r => setTimeout(r, wait));
+      continue;
+    }
+
+    // ── その他エラー ────────────────────────────────────────────────────────
+    throw new Error(`API error ${status}: ${errBody}`);
+  }
+
+  throw lastError || new Error('リトライ上限に達しました。しばらく時間をおいてから再度お試しください。');
+}
+
+// ─── Progress helpers ──────────────────────────────────────────────────────────
+function setupProgress(steps) {
+  const container = document.getElementById('progressSteps');
+  container.innerHTML = steps.map((s,i) => `
+    <div class="progress-step" id="pstep-${i}">
+      <div class="step-dot"></div>
+      <span>${esc(s)}</span>
+    </div>`).join('');
+  document.getElementById('progressSection').style.display = 'block';
+  document.getElementById('resultSection').style.display = 'block';
+  document.getElementById('resultSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function updateProgress(stepIndex, total, steps) {
+  const pct = Math.round((stepIndex / total) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressTitle').textContent = `作成中... ${pct}%`;
+  for (let i = 0; i < steps; i++) {
+    const el = document.getElementById('pstep-' + i);
+    if (!el) continue;
+    if (i < stepIndex) { el.className = 'progress-step done'; el.querySelector('.step-dot').innerHTML = '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>'; }
+    else if (i === stepIndex) el.className = 'progress-step active';
+    else el.className = 'progress-step';
+  }
+}
+
+// ─── Main generate flow ─────────────────────────────────────────────────────
+async function generate() {
+  const monthVal = document.getElementById('targetMonth').value;
+  const bizInfo = document.getElementById('businessInfo').value.trim();
+
+  if (!monthVal) { showError('対象月を選択してください'); return; }
+  if (!strategyData) { showError('戦略レポートを読み込んでください（ツール①の「戦略レポートを全文コピー」で取得したテキストを貼り付けて「レポートを読み込む」ボタンを押してください）'); return; }
+  if (!bizInfo) { showError('事業情報を入力してください'); return; }
+  hideError();
+
+  const additionalRequest = document.getElementById('additionalRequest').value.trim();
+  const feedbackText = document.getElementById('monthlyFeedback') ? document.getElementById('monthlyFeedback').value.trim() : '';
+  const [y, m] = monthVal.split('-').map(Number);
+  const weekdays = getWeekdays(y, m - 1);
+  if (weekdays.length === 0) { showError('選択した月に平日がありません'); return; }
+
+  const batches = batchArray(weekdays, 5);
+  const totalSteps = batches.length;
+  const stepLabels = batches.map((b, i) => {
+    const s = formatDate(b[0]), e = formatDate(b[b.length-1]);
+    return `第${i+1}グループ（${s}〜${e}）`;
+  });
+
+  setupProgress(stepLabels);
+  document.getElementById('generateBtn').disabled = true;
+  const regenBtn = document.getElementById('regenBtn');
+  if (regenBtn) regenBtn.disabled = true;
+  document.getElementById('statsBar').style.display = 'none';
+  document.getElementById('resultTabs').style.display = 'none';
+  document.getElementById('bottomArea').style.display = 'none';
+
+  allPosts = [];
+  const usedOpenings = []; // 使用済み冒頭フレーズを蓄積してバッチ間で重複禁止
+
+  try {
+    for (let i = 0; i < batches.length; i++) {
+      updateProgress(i, totalSteps, totalSteps);
+      const prompt = buildPostsPrompt(strategyData, bizInfo, batches[i], i+1, additionalRequest, usedOpenings, feedbackText);
+      const result = await callAPI(POST_SYSTEM, prompt, 4000);
+      if (result.days) {
+        allPosts.push(...result.days);
+        // 生成済み投稿の冒頭6文字を蓄積（次バッチへ渡す）
+        result.days.forEach(day => {
+          (day.posts || []).forEach(post => {
+            if (post.text) usedOpenings.push(post.text.slice(0, 10));
+          });
+        });
+      }
+    }
+
+    updateProgress(totalSteps, totalSteps, totalSteps);
+    document.getElementById('progressSection').style.display = 'none';
+
+    assignPostTimes();
+    injectGreetings();
+    applyPostRules();
+    renderStats(weekdays, batches);
+    renderCalendar();
+    renderExport();
+
+    document.getElementById('statsBar').style.display = 'flex';
+    document.getElementById('resultTabs').style.display = 'flex';
+    document.getElementById('bottomArea').style.display = 'block';
+
+    const [yr, mo] = monthVal.split('-');
+    document.getElementById('resultMeta').textContent = `${parseInt(yr)}年${parseInt(mo)}月`;
+
+    updateUpdateSaveBar();
+
+  } catch(e) {
+    document.getElementById('progressSection').style.display = 'none';
+    showError('生成中にエラーが発生しました: ' + e.message);
+    console.error(e);
+  } finally {
+    document.getElementById('generateBtn').disabled = false;
+    const regenBtn = document.getElementById('regenBtn');
+    if (regenBtn) regenBtn.disabled = false;
+  }
+}
+
+// ─── Time slot ranges (minutes from midnight) ──────────────────────────────
+const SLOT_RANGES = {
+  '朝': { h1: 6, m1: 30, h2: 7,  m2: 15 },
+  '昼': { h1: 11, m1: 50, h2: 12, m2: 30 },
+  '夜': { h1: 17, m1: 0,  h2: 18, m2: 0  },
+};
+
+function randomTime(slot) {
+  const r = SLOT_RANGES[slot];
+  if (!r) return { h: 12, m: 0 };
+  const totalMin1 = r.h1 * 60 + r.m1;
+  const totalMin2 = r.h2 * 60 + r.m2;
+  const rand = Math.floor(Math.random() * (totalMin2 - totalMin1 + 1)) + totalMin1;
+  return { h: Math.floor(rand / 60), m: rand % 60 };
+}
+
+let postTimes = {};
+
+function assignPostTimes() {
+  postTimes = {};
+  allPosts.forEach(day => {
+    (day.posts || []).forEach(post => {
+      const key = `${day.dateLabel}-${post.slot}`;
+      postTimes[key] = randomTime(post.slot);
+    });
+  });
+}
+
+function renderStats(weekdays, batches) {
+  document.getElementById('statDays').textContent = allPosts.length;
+  document.getElementById('statPosts').textContent = allPosts.reduce((s,d)=>s+(d.posts||[]).length, 0);
+  document.getElementById('statWeeks').textContent = batches.length;
+}
+
+// ─── Calendar rendering ───────────────────────────────────────────────────────
+function renderCalendar() {
+  const batches = batchArray(allPosts, 5);
+  const container = document.getElementById('calendarContent');
+  container.innerHTML = batches.map((batch, bi) => {
+    const first = batch[0]?.dateLabel || '';
+    const last = batch[batch.length-1]?.dateLabel || '';
+    const daysHtml = batch.map(day => renderDayRow(day)).join('');
+    return `<div class="week-block">
+      <div class="week-header ${bi===0?'open':''}" onclick="toggleWeek(this)">
+        <div class="week-label">
+          <span class="week-num">第${bi+1}週</span>
+          <span class="week-range">${esc(first)} 〜 ${esc(last)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="week-count">${batch.length}日 / ${batch.length*3}投稿</span>
+          <svg class="week-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+      <div class="week-body ${bi===0?'open':''}">
+        ${daysHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDayRow(day) {
+  const posts = (day.posts || []).map(p => renderPostCard(p, day.dateLabel || '')).join('');
+  return `<div class="day-row" data-day="${esc(day.dateLabel||'')}">
+    <div class="day-header">
+      <span class="day-label-badge">${esc(day.dateLabel || '')}</span>
+    </div>
+    <div class="day-posts">${posts}</div>
+  </div>`;
+}
+
+function renderPostCard(post, dateLabel) {
+  const type = post.type || '';
+  const pill = TYPE_COLORS[type]?.pill || '';
+  const text = post.text || '';
+  const len = text.length;
+  const key = `${dateLabel}-${post.slot}`;
+  const t = postTimes[key] || { h: '?', m: '00' };
+  const timeStr = `${t.h}:${String(t.m).padStart(2,'0')}`;
+  const over = len > 140;
+  const safeText = text.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/`/g,'\\`');
+  return `<div class="post-card" data-type="${esc(type)}">
+    <div class="post-card-header">
+      <span class="type-pill ${pill}">${esc(type)}</span>
+      <span class="slot-badge">${esc(post.slot||'')} ${timeStr}</span>
+      <button class="copy-btn" onclick="copyText('${safeText}', this)">コピー</button>
+    </div>
+    <div class="post-text">${esc(text)}</div>
+    <div class="post-char-count ${over?'over':''}">${len}字${over?' (140字超過 — 要削減)':''}</div>
+  </div>`;
+}
+
+function toggleWeek(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+// ─── Filter ──────────────────────────────────────────────────────────────────
+function setFilter(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const cards = document.querySelectorAll('.post-card');
+  cards.forEach(card => {
+    const cardType = card.getAttribute('data-type');
+    card.style.display = (type === 'all' || cardType === type) ? '' : 'none';
+  });
+  document.querySelectorAll('.day-row').forEach(row => {
+    const visible = Array.from(row.querySelectorAll('.post-card')).some(c => c.style.display !== 'none');
+    row.style.display = visible ? '' : 'none';
+  });
+}
+
+// ─── Build TSV for Excel copy-paste ──────────────────────────────────────────
+function renderExport() {
+  const monthVal = document.getElementById('targetMonth').value;
+  const [y, m] = monthVal.split('-').map(Number);
+  const rows = [];
+
+  allPosts.forEach(day => {
+    (day.posts || []).forEach(post => {
+      const key = `${day.dateLabel}-${post.slot}`;
+      const t = postTimes[key] || randomTime(post.slot);
+      const dateMatch = day.dateLabel.match(/(\d+)\/(\d+)/);
+      if (!dateMatch) return;
+      const mo = parseInt(dateMatch[1]);
+      const da = parseInt(dateMatch[2]);
+      const hh = t.h;
+      const mm2 = String(t.m).padStart(2,'0');
+      const dateStr = `${y}/${mo}/${da}  ${hh}:${mm2}`;
+      const safeText = (post.text || '').replace(/\t/g, '　');
+      rows.push(`${dateStr}\t${safeText}`);
+    });
+  });
+
+  rows.sort((a, b) => {
+    const pa = a.split('\t')[0].trim();
+    const pb = b.split('\t')[0].trim();
+    return new Date(pa.replace(/\//g,'-').replace('  ',' ')) - new Date(pb.replace(/\//g,'-').replace('  ',' '));
+  });
+
+  document.getElementById('exportTsvArea').value = rows.join('\n');
+}
+
+function copyExcelTsv(btn) {
+  const text = document.getElementById('exportTsvArea').value;
+  if (!text) return;
+  document.getElementById('exportTsvArea').select();
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ コピーしました！';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 2500);
+  }).catch(() => {
+    document.getElementById('exportTsvArea').select();
+    document.execCommand('copy');
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ コピーしました！';
+    setTimeout(() => { btn.innerHTML = orig; }, 2500);
+  });
+}
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+function showTab(key, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('tab-' + key).classList.add('active');
+}
+
+// ─── Copy single post ─────────────────────────────────────────────────────────
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ コピー済';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent = '✓'; setTimeout(() => { btn.textContent = 'コピー'; }, 1500);
+  });
+}
+
+// ─── 投稿後処理ルール（AIが守れなかった禁止事項を強制修正）────────────────────
+function applyPostRules() {
+  allPosts.forEach(day => {
+    (day.posts || []).forEach(post => {
+      if (!post.text) return;
+      let t = post.text;
+
+      // ■ 絵文字の直後の句読点・！・。を除去（🔥！→🔥 など）
+      // Unicode絵文字ブロック全般の後に続く記号を繰り返し除去する
+      t = t.replace(/([\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]+)[！!。、,.]+/gu, '$1');
+
+      post.text = t;
+    });
+  });
+}
+
+// ─── Greeting injection ───────────────────────────────────────────────────────
+function injectGreetings() {
+  const prefix = document.getElementById('morningPrefix').value.trim();
+  const suffix  = document.getElementById('morningSuffix').value.trim();
+  const evening = document.getElementById('eveningSuffix').value.trim();
+  if (!prefix && !suffix && !evening) return;
+
+  function ensurePunct(text) {
+    if (!text) return text;
+    const last = text.slice(-1);
+    if (['！','。','!','.','♪','☆','★','✨','💪','🔥','🥷'].includes(last)) return text;
+    return text + '！';
+  }
+
+  allPosts.forEach(day => {
+    (day.posts || []).forEach(post => {
+      if (post.slot === '朝') {
+        if (prefix) post.text = prefix + (post.text || '');
+        if (suffix)  post.text = ensurePunct(post.text || '') + suffix;
+      }
+      if (post.slot === '夜' && evening) {
+        post.text = ensurePunct(post.text || '') + evening;
+      }
+    });
+  });
+}
+
+// ─── Regenerate with feedback ─────────────────────────────────────────────────
+async function regenerateWithFeedback() {
+  const feedback = document.getElementById('monthlyFeedback').value.trim();
+  if (!feedback) {
+    alert('フィードバックを入力してから「この内容で作り直す」を押してください。');
+    return;
+  }
+
+  // Auto-save feedback to client data (accumulate: prepend new feedback with timestamp)
+  if (activeClientName && strategyData) {
+    const existingData = getClientData(activeClientName) || {};
+    const prevFeedback = (existingData.feedback || '').trim();
+    const now = new Date();
+    const stamp = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
+    const newEntry = `[${stamp}] ${feedback}`;
+    const merged = prevFeedback ? prevFeedback + '\n' + newEntry : newEntry;
+    // Write merged feedback back to textarea so buildSavePayload picks it up
+    document.getElementById('monthlyFeedback').value = merged;
+    const data = buildSavePayload(activeClientName);
+    setClientData(activeClientName, data);
+
+    const msg = document.getElementById('regenSavedMsg');
+    msg.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> フィードバックを「' + activeClientName + '」に保存しました';
+    setTimeout(() => { msg.innerHTML = ''; }, 3500);
+  }
+
+  // Re-generate
+  await generate();
+}
+
+// ─── Export all clients to JSON file ─────────────────────────────────────────
+function exportClientsJson(btn) {
+  const list = getClientList();
+  if (list.length === 0) {
+    showShareMsg('保存済みクライアントがありません', 'warn');
+    return;
+  }
+  const out = { _version: 1, _exportedAt: new Date().toISOString(), clients: {} };
+  list.forEach(name => {
+    const data = getClientData(name);
+    if (data) out.clients[name] = data;
+  });
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  a.href = url; a.download = `x_tool_clients_${stamp}.json`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  showShareMsg(`✓ ${list.length}件のクライアントデータをエクスポートしました`, 'ok');
+}
+
+// ─── Import clients from JSON file ───────────────────────────────────────────
+function importClientsJson(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      // Support both {_version,clients:{}} and legacy flat {name:{}} formats
+      const clientsMap = parsed._version ? parsed.clients : parsed;
+      if (!clientsMap || typeof clientsMap !== 'object') throw new Error('フォーマットが不正です');
+
+      const names = Object.keys(clientsMap);
+      if (names.length === 0) throw new Error('クライアントデータが空です');
+
+      const existingList = getClientList();
+      const overwrites = names.filter(n => existingList.includes(n));
+
+      let confirmMsg = `${names.length}件のクライアントをインポートします。`;
+      if (overwrites.length > 0) confirmMsg += `\n\n以下は上書きされます:\n${overwrites.map(n=>'・'+n).join('\n')}`;
+      if (!confirm(confirmMsg)) { input.value = ''; return; }
+
+      const mergedList = [...new Set([...existingList, ...names])];
+      setClientList(mergedList);
+      names.forEach(name => setClientData(name, clientsMap[name]));
+
+      refreshClientSelect();
+      showShareMsg(`✓ ${names.length}件をインポートしました。ドロップダウンから選択できます`, 'ok');
+    } catch(err) {
+      showShareMsg('インポート失敗：' + err.message, 'error');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function showShareMsg(text, type) {
+  const el = document.getElementById('shareMsg');
+  el.textContent = text;
+  el.style.color = type === 'ok' ? 'var(--green)' : type === 'error' ? 'var(--red)' : 'var(--amber)';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.textContent = ''; }, 4000);
+}
+
+// ─── Reset ───────────────────────────────────────────────────────────────────
+function resetTool() {
+  document.getElementById('resultSection').style.display = 'none';
+  allPosts = [];
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Error helpers ────────────────────────────────────────────────────────────
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = msg; box.style.display = 'block';
+}
+function hideError() {
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+// ─── HTML escape ──────────────────────────────────────────────────────────────
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
